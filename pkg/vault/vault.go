@@ -710,8 +710,11 @@ func (v *Vault) ResolveAssetURL(notePath, src string) string {
 	if cleaned == "" {
 		return src
 	}
-	parsed.Path = "/vault-assets/" + escapeAssetPath(cleaned)
-	parsed.RawPath = ""
+	// Path is the unescaped form, and String escapes it. Escaping it here as well
+	// would turn a space into %2520, so that images of notes in folders with
+	// spaces in their names were not found.
+	parsed.Path = "/vault-assets/" + cleaned
+	parsed.RawPath = "/vault-assets/" + escapeAssetPath(cleaned)
 	return parsed.String()
 }
 

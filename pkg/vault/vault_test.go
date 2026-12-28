@@ -244,6 +244,22 @@ func TestImageSourcesRewriteToAssets(t *testing.T) {
 	}
 }
 
+// url.URL.String escapes Path by itself. A folder such as "BOOK - First Light"
+// must appear as BOOK%20-%20First%20Light and not as BOOK%2520-%2520First%2520Light.
+func TestResolveAssetURLEscapesOnce(t *testing.T) {
+	v := &Vault{}
+	for _, c := range []struct{ note, src, want string }{
+		{"Projects/BOOK - First Light/01 - Look.md", "_assets/before.jpg", "/vault-assets/Projects/BOOK%20-%20First%20Light/_assets/before.jpg"},
+		{"Projects/Article.md", "_assets/my%20picture.jpg", "/vault-assets/Projects/_assets/my%20picture.jpg"},
+		{"Projects/100% done/Article.md", "chart.png", "/vault-assets/Projects/100%25%20done/chart.png"},
+		{"Projects/Article.md", "_assets/plan.svg?v=2#top", "/vault-assets/Projects/_assets/plan.svg?v=2#top"},
+	} {
+		if got := v.ResolveAssetURL(c.note, c.src); got != c.want {
+			t.Errorf("%q in %q:\n got %s\nwant %s", c.src, c.note, got, c.want)
+		}
+	}
+}
+
 func TestResolveAssetURLRejectsTraversal(t *testing.T) {
 	v := &Vault{}
 	if got := v.ResolveAssetURL("Projects/Article.md", "../../secret.png"); got != "../../secret.png" {
